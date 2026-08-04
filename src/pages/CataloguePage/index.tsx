@@ -10,7 +10,12 @@ import InputLabel from '@mui/material/InputLabel';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Badge from '@mui/material/Badge';
+import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 import FilterListIcon from '@mui/icons-material/FilterList';
+import CloseIcon from '@mui/icons-material/Close';
 import Drawer from '@mui/material/Drawer';
 import { useState } from 'react';
 
@@ -30,10 +35,10 @@ import type { Book, Category, BookFormat, SortOption } from '@/types';
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'relevance', label: 'Relevance' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'price_asc', label: 'Price ↑' },
+  { value: 'price_desc', label: 'Price ↓' },
   { value: 'rating', label: 'Rating' },
-  { value: 'newest', label: 'Newest First' },
+  { value: 'newest', label: 'Newest' },
 ];
 
 const FORMAT_OPTIONS: BookFormat[] = ['Paperback', 'Hardcover', 'eBook', 'Audiobook'];
@@ -48,12 +53,10 @@ export default function CataloguePage() {
 
   const { catalogue, loading, error, filters } = useAppSelector((s) => s.books);
 
-  // Load categories once
   useEffect(() => {
     getCategoriesApi().then((res) => setCategories(res.data));
   }, []);
 
-  // Sync URL params → filters on mount
   useEffect(() => {
     const category = searchParams.get('category');
     if (category) {
@@ -63,7 +66,6 @@ export default function CataloguePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categories]);
 
-  // Re-fetch on filter change
   useEffect(() => {
     dispatch(fetchCatalogueThunk(filters));
   }, [dispatch, filters]);
@@ -88,6 +90,15 @@ export default function CataloguePage() {
     dispatch(showSnackbar({ message: `"${book.title}" added to cart`, severity: 'success' }));
   };
 
+  const handleClearAll = () => { dispatch(resetFilters()); setSearchParams({}); };
+
+  // Derived filter state
+  const activeFilterCount = [filters.categoryId, filters.language, filters.format].filter(Boolean).length;
+  const hasActiveFilters = !!(filters.search || filters.categoryId || filters.language || filters.format);
+  const activeCategoryName = filters.categoryId
+    ? categories.find((c) => c.id === filters.categoryId)?.name
+    : null;
+
   const sidebar = (
     <CategorySidebar
       categories={categories}
@@ -96,163 +107,296 @@ export default function CataloguePage() {
     />
   );
 
+  // ── Sort select (shared between mobile/desktop) ──────────────────────────────
+  const sortSelect = (
+    <FormControl size="small" sx={{ minWidth: { xs: 140, md: 160 } }}>
+      <InputLabel sx={{ fontSize: '0.8rem' }}>Sort by</InputLabel>
+      <Select
+        value={filters.sortBy}
+        label="Sort by"
+        onChange={(e) => dispatch(setFilters({ sortBy: e.target.value as SortOption, page: 1 }))}
+        sx={{ fontSize: '0.8rem' }}
+      >
+        {SORT_OPTIONS.map((o) => (
+          <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+
   return (
     <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
       <Container maxWidth="xl" sx={{ py: 0 }}>
         <Box sx={{ display: 'flex', minHeight: 'calc(100vh - 56px)' }}>
+
           {/* ── Desktop Sidebar ── */}
           {!isMobile && sidebar}
 
-          {/* ── Mobile sidebar drawer ── */}
+          {/* ── Mobile Drawer — includes Category + secondary filters ── */}
           <Drawer
+            anchor="left"
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}
-            slotProps={{ paper: { sx: { bgcolor: 'background.default', width: 220 } } }}
+            slotProps={{ paper: { sx: { bgcolor: 'background.default', width: 270 } } }}
           >
+            {/* Drawer header */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 2, pb: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Filters</Typography>
+              <IconButton size="small" onClick={() => setDrawerOpen(false)} aria-label="Close filters">
+                <CloseIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Box>
+
             {sidebar}
-          </Drawer>
 
-          {/* ── Main area ── */}
-          <Box sx={{ flex: 1, py: 3, px: { xs: 2, md: 3 }, minWidth: 0 }}>
-            {/* Filter bar */}
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 1.5,
-                mb: 3,
-                alignItems: 'center',
-              }}
-            >
-              {isMobile && (
-                <Button
-                  size="small"
-                  startIcon={<FilterListIcon />}
-                  variant="outlined"
-                  onClick={() => setDrawerOpen(true)}
-                  sx={{ textTransform: 'none' }}
-                >
-                  Categories
-                </Button>
-              )}
-              <SearchBar
-                value={filters.search}
-                onSearch={handleSearch}
-                fullWidth={isMobile}
-              />
+            <Divider sx={{ my: 1 }} />
 
-              {/* Language filter */}
-              <FormControl size="small" sx={{ minWidth: 100 }}>
+            {/* Secondary filters inside drawer on mobile */}
+            <Box sx={{ px: 2, pb: 2 }}>
+              <Typography
+                variant="caption"
+                sx={{ color: 'text.disabled', fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', display: 'block', mb: 1.5 }}
+              >
+                More Filters
+              </Typography>
+              <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
                 <InputLabel sx={{ fontSize: '0.8rem' }}>Language</InputLabel>
                 <Select
                   value={filters.language ?? ''}
                   label="Language"
-                  onChange={(e) =>
-                    dispatch(setFilters({ language: e.target.value || null, page: 1 }))
-                  }
+                  onChange={(e) => dispatch(setFilters({ language: e.target.value || null, page: 1 }))}
                   sx={{ fontSize: '0.8rem' }}
                 >
-                  <MenuItem value="">All</MenuItem>
+                  <MenuItem value="">All Languages</MenuItem>
                   <MenuItem value="English">English</MenuItem>
                   <MenuItem value="Hindi">Hindi</MenuItem>
                 </Select>
               </FormControl>
-
-              {/* Format filter */}
-              <FormControl size="small" sx={{ minWidth: 120 }}>
+              <FormControl fullWidth size="small">
                 <InputLabel sx={{ fontSize: '0.8rem' }}>Format</InputLabel>
                 <Select
                   value={filters.format ?? ''}
                   label="Format"
-                  onChange={(e) =>
-                    dispatch(setFilters({ format: (e.target.value as BookFormat) || null, page: 1 }))
-                  }
+                  onChange={(e) => dispatch(setFilters({ format: (e.target.value as BookFormat) || null, page: 1 }))}
                   sx={{ fontSize: '0.8rem' }}
                 >
-                  <MenuItem value="">All</MenuItem>
+                  <MenuItem value="">All Formats</MenuItem>
                   {FORMAT_OPTIONS.map((f) => (
                     <MenuItem key={f} value={f}>{f}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
+            </Box>
 
-              {/* Sort */}
-              <FormControl size="small" sx={{ minWidth: 160, ml: 'auto' }}>
-                <InputLabel sx={{ fontSize: '0.8rem' }}>Sort by</InputLabel>
-                <Select
-                  value={filters.sortBy}
-                  label="Sort by"
-                  onChange={(e) =>
-                    dispatch(setFilters({ sortBy: e.target.value as SortOption, page: 1 }))
-                  }
-                  sx={{ fontSize: '0.8rem' }}
-                >
-                  {SORT_OPTIONS.map((o) => (
-                    <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              {/* Clear filters */}
-              {(filters.search || filters.categoryId || filters.language || filters.format) && (
+            {/* Clear all — only shown when filters are active */}
+            {hasActiveFilters && (
+              <Box sx={{ px: 2, pb: 3 }}>
                 <Button
+                  fullWidth
+                  variant="outlined"
+                  color="error"
                   size="small"
-                  onClick={() => { dispatch(resetFilters()); setSearchParams({}); }}
-                  sx={{ textTransform: 'none', color: 'error.main', fontSize: '0.75rem' }}
+                  onClick={() => { handleClearAll(); setDrawerOpen(false); }}
+                  sx={{ textTransform: 'none' }}
                 >
-                  Clear All
+                  Clear All Filters
                 </Button>
+              </Box>
+            )}
+          </Drawer>
+
+          {/* ── Main area ── */}
+          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+
+            {/* ── Sticky filter bar ── */}
+            <Box
+              sx={{
+                position: 'sticky',
+                top: { xs: 52, md: 56 },
+                zIndex: 10,
+                bgcolor: 'background.default',
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                py: 1.5,
+                px: { xs: 2, md: 3 },
+                mx: { xs: -0, md: 0 },
+                backdropFilter: 'blur(10px)',
+              }}
+            >
+              {isMobile ? (
+                /* ── Mobile filter bar: 2-row layout ── */
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {/* Row 1: Filters button + Sort */}
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <Badge badgeContent={activeFilterCount || null} color="primary">
+                      <Button
+                        size="small"
+                        startIcon={<FilterListIcon />}
+                        variant="outlined"
+                        onClick={() => setDrawerOpen(true)}
+                        sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
+                      >
+                        Filters
+                      </Button>
+                    </Badge>
+                    <Box sx={{ flex: 1 }} />
+                    {sortSelect}
+                    {hasActiveFilters && (
+                      <IconButton
+                        size="small"
+                        onClick={handleClearAll}
+                        aria-label="Clear all filters"
+                        sx={{ color: 'error.main', p: 0.5 }}
+                      >
+                        <CloseIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    )}
+                  </Box>
+
+                  {/* Row 2: Full-width search */}
+                  <SearchBar value={filters.search} onSearch={handleSearch} fullWidth />
+
+                  {/* Active filter chips */}
+                  {(activeCategoryName || filters.format || filters.language) && (
+                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                      {activeCategoryName && (
+                        <Chip
+                          label={activeCategoryName}
+                          size="small"
+                          onDelete={() => handleCategorySelect(null)}
+                          color="primary"
+                          variant="outlined"
+                          sx={{ height: 24, fontSize: '0.75rem' }}
+                        />
+                      )}
+                      {filters.format && (
+                        <Chip
+                          label={filters.format}
+                          size="small"
+                          onDelete={() => dispatch(setFilters({ format: null, page: 1 }))}
+                          variant="outlined"
+                          sx={{ height: 24, fontSize: '0.75rem' }}
+                        />
+                      )}
+                      {filters.language && (
+                        <Chip
+                          label={filters.language}
+                          size="small"
+                          onDelete={() => dispatch(setFilters({ language: null, page: 1 }))}
+                          variant="outlined"
+                          sx={{ height: 24, fontSize: '0.75rem' }}
+                        />
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              ) : (
+                /* ── Desktop filter bar: single row ── */
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
+                  <SearchBar value={filters.search} onSearch={handleSearch} />
+                  <FormControl size="small" sx={{ minWidth: 100 }}>
+                    <InputLabel sx={{ fontSize: '0.8rem' }}>Language</InputLabel>
+                    <Select
+                      value={filters.language ?? ''}
+                      label="Language"
+                      onChange={(e) => dispatch(setFilters({ language: e.target.value || null, page: 1 }))}
+                      sx={{ fontSize: '0.8rem' }}
+                    >
+                      <MenuItem value="">All</MenuItem>
+                      <MenuItem value="English">English</MenuItem>
+                      <MenuItem value="Hindi">Hindi</MenuItem>
+                    </Select>
+                  </FormControl>
+                  <FormControl size="small" sx={{ minWidth: 120 }}>
+                    <InputLabel sx={{ fontSize: '0.8rem' }}>Format</InputLabel>
+                    <Select
+                      value={filters.format ?? ''}
+                      label="Format"
+                      onChange={(e) => dispatch(setFilters({ format: (e.target.value as BookFormat) || null, page: 1 }))}
+                      sx={{ fontSize: '0.8rem' }}
+                    >
+                      <MenuItem value="">All</MenuItem>
+                      {FORMAT_OPTIONS.map((f) => <MenuItem key={f} value={f}>{f}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                  <Box sx={{ ml: 'auto', display: 'flex', gap: 1, alignItems: 'center' }}>
+                    {sortSelect}
+                    {hasActiveFilters && (
+                      <Button
+                        size="small"
+                        onClick={handleClearAll}
+                        sx={{ textTransform: 'none', color: 'error.main', fontSize: '0.75rem' }}
+                      >
+                        Clear All
+                      </Button>
+                    )}
+                  </Box>
+                </Box>
               )}
             </Box>
 
-            {/* Result count */}
-            {catalogue && !loading && (
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
-                {catalogue.total} {catalogue.total === 1 ? 'result' : 'results'} found
-              </Typography>
-            )}
-
-            {/* Book grid */}
-            {loading ? (
-              <Loader fullPage message="Searching books..." />
-            ) : error ? (
-              <ErrorState description={error} onRetry={() => dispatch(fetchCatalogueThunk(filters))} />
-            ) : catalogue && catalogue.data.length > 0 ? (
-              <>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: {
-                      xs: '1fr',
-                      sm: 'repeat(2, 1fr)',
-                      md: 'repeat(3, 1fr)',
-                      lg: 'repeat(4, 1fr)',
-                    },
-                    gap: 2,
-                    mb: 3,
-                  }}
-                >
-                  {catalogue.data.map((book) => (
-                    <BookCard key={book.id} book={book} onAddToCart={handleAddToCart} />
-                  ))}
+            {/* ── Scrollable content ── */}
+            <Box sx={{ flex: 1, py: 2.5, px: { xs: 2, md: 3 } }}>
+              {/* Result count + active category label */}
+              {catalogue && !loading && (
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, mb: 2 }}>
+                  {activeCategoryName && (
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: { xs: '0.9rem', md: '1rem' } }}>
+                      {activeCategoryName}
+                    </Typography>
+                  )}
+                  <Typography variant="caption" color="text.secondary">
+                    {catalogue.total} {catalogue.total === 1 ? 'result' : 'results'}
+                  </Typography>
                 </Box>
-                <Pagination
-                  page={filters.page}
-                  totalPages={catalogue.totalPages}
-                  total={catalogue.total}
-                  pageSize={filters.pageSize}
-                  onChange={(p) => dispatch(setFilters({ page: p }))}
+              )}
+
+              {/* Book grid */}
+              {loading ? (
+                <Loader fullPage message="Searching books..." />
+              ) : error ? (
+                <ErrorState description={error} onRetry={() => dispatch(fetchCatalogueThunk(filters))} />
+              ) : catalogue && catalogue.data.length > 0 ? (
+                <>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: '1fr',
+                        sm: 'repeat(2, 1fr)',
+                        md: 'repeat(3, 1fr)',
+                        lg: 'repeat(4, 1fr)',
+                      },
+                      gap: 2,
+                      mb: 3,
+                    }}
+                  >
+                    {catalogue.data.map((book) => (
+                      <BookCard key={book.id} book={book} onAddToCart={handleAddToCart} />
+                    ))}
+                  </Box>
+                  <Pagination
+                    page={filters.page}
+                    totalPages={catalogue.totalPages}
+                    total={catalogue.total}
+                    pageSize={filters.pageSize}
+                    onChange={(p) => {
+                      dispatch(setFilters({ page: p }));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  />
+                </>
+              ) : (
+                <EmptyState
+                  title="No books found"
+                  description="Try adjusting your search or removing some filters."
+                  actionLabel="Reset Filters"
+                  onAction={handleClearAll}
                 />
-              </>
-            ) : (
-              <EmptyState
-                title="No books found"
-                description="Try adjusting your search or removing some filters."
-                actionLabel="Reset Filters"
-                onAction={() => dispatch(resetFilters())}
-              />
-            )}
+              )}
+            </Box>
           </Box>
+
         </Box>
       </Container>
     </Box>
