@@ -101,6 +101,7 @@ function BookCard({ book, onAddToCart, variant = 'grid' }: BookCardProps) {
           borderColor: 'primary.main',
           transform: 'translateY(-1px)',
           boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+          '& .cart-reveal': { opacity: 1 },
         },
       }}
     >
@@ -166,7 +167,7 @@ function BookCard({ book, onAddToCart, variant = 'grid' }: BookCardProps) {
 
         {/* Cart button */}
         {onAddToCart && (
-          <Box sx={{ mt: 'auto' }}>
+          <Box className="cart-reveal" sx={{ mt: 'auto', opacity: 0, transition: 'opacity 200ms ease' }}>
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onAddToCart(book); }}

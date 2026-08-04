@@ -1,20 +1,25 @@
+import { useMemo } from 'react';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { CssBaseline } from '@mui/material';
-import { bookwormTheme } from '@/theme';
+import { ThemeModeProvider, useThemeMode } from './ThemeContext';
+import { createBookwormTheme } from './theme';
 
-interface ThemeProviderProps {
-  children: React.ReactNode;
-}
+function InnerThemeProvider({ children }: { children: React.ReactNode }) {
+  const { mode } = useThemeMode();
+  const theme = useMemo(() => createBookwormTheme(mode), [mode]);
 
-/**
- * ThemeProvider — wraps the entire app with the BookWorm dark theme.
- * Place this as high as possible in the component tree (in main.tsx).
- */
-export default function ThemeProvider({ children }: ThemeProviderProps) {
   return (
-    <MuiThemeProvider theme={bookwormTheme}>
+    <MuiThemeProvider theme={theme}>
       <CssBaseline />
       {children}
     </MuiThemeProvider>
+  );
+}
+
+export default function ThemeProvider({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemeModeProvider>
+      <InnerThemeProvider>{children}</InnerThemeProvider>
+    </ThemeModeProvider>
   );
 }

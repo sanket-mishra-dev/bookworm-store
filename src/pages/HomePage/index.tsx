@@ -8,6 +8,9 @@ import Skeleton from '@mui/material/Skeleton';
 import Grid from '@mui/material/Grid';
 import Chip from '@mui/material/Chip';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import AutoStoriesOutlinedIcon from '@mui/icons-material/AutoStoriesOutlined';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
@@ -20,6 +23,7 @@ import { showSnackbar } from '@/store/slices/uiSlice';
 import BookCard from '@/components/BookCard';
 import { buildRoute, ROUTES } from '@/routes/paths';
 import type { Book } from '@/types';
+import heroImage from '@/assets/hero.png';
 
 // ─── Section skeleton ─────────────────────────────────────────────────────────
 function SectionSkeleton() {
@@ -62,7 +66,7 @@ function SectionHeader({ title, onViewAll }: SectionHeaderProps) {
   );
 }
 
-// ─── Book section (horizontal scroll on mobile) ───────────────────────────────
+// ─── Book section ─────────────────────────────────────────────────────────────
 interface BookSectionProps {
   title: string;
   books: Book[];
@@ -90,11 +94,38 @@ function BookSection({ title, books, loading, onViewAll, onAddToCart }: BookSect
   );
 }
 
-// ─── Category chips ───────────────────────────────────────────────────────────
+// ─── Categories ───────────────────────────────────────────────────────────────
 const QUICK_CATEGORIES = [
   'Self-help', 'Mystery', 'Science Fiction', 'Romance', 'Biography',
-  'Children\'s', 'Fantasy', 'Historical', 'Drama', 'Science',
+  "Children's", 'Fantasy', 'Historical', 'Drama', 'Science',
 ];
+
+// ─── Stat item ────────────────────────────────────────────────────────────────
+function StatItem({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Box
+        sx={{
+          color: 'primary.main',
+          display: 'flex',
+          bgcolor: 'action.hover',
+          borderRadius: '50%',
+          p: 1,
+        }}
+      >
+        {icon}
+      </Box>
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+          {value}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>
+          {label}
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
 
 // ─── HomePage ─────────────────────────────────────────────────────────────────
 export default function HomePage() {
@@ -120,65 +151,155 @@ export default function HomePage() {
       {/* ── Hero Banner ─────────────────────────────────────────────────── */}
       <Box
         sx={{
-          bgcolor: 'background.paper',
           borderBottom: '1px solid',
           borderColor: 'divider',
-          py: { xs: 4, md: 6 },
-          px: { xs: 2, md: 0 },
+          overflow: 'hidden',
+          background: (t) =>
+            t.palette.mode === 'dark'
+              ? `linear-gradient(135deg, ${t.palette.background.default} 0%, ${t.palette.background.paper} 55%, ${t.palette.background.default} 100%)`
+              : 'linear-gradient(135deg, #eef4ff 0%, #ffffff 55%, #f0f6ff 100%)',
         }}
       >
-        <Container maxWidth="lg">
-          <Box sx={{ maxWidth: 600 }}>
-            <Typography
-              variant="overline"
-              sx={{ color: 'primary.main', letterSpacing: 2, fontSize: '0.75rem', fontWeight: 600 }}
-            >
-              Welcome to Book Worm
-            </Typography>
-            <Typography
-              variant="h3"
-              sx={{
-                mt: 1,
-                mb: 2,
-                fontSize: { xs: '1.75rem', md: '2.5rem' },
-                lineHeight: 1.2,
-                color: 'text.primary',
-                fontWeight: 800,
-              }}
-            >
-              Discover Your Next{' '}
-              <Box component="span" sx={{ color: 'primary.main' }}>
-                Favourite Read
-              </Box>
-            </Typography>
-            <Typography variant="body1" sx={{ color: 'text.secondary', mb: 3, maxWidth: 480 }}>
-              Browse thousands of books across every genre. Free delivery on orders above ₹500.
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-              <Button
-                variant="contained"
-                onClick={() => navigate(ROUTES.CATALOGUE)}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
+        <Container maxWidth="lg" sx={{ py: { xs: 5, md: 9 } }}>
+          <Grid container spacing={4} sx={{ alignItems: 'center' }}>
+            {/* Left: headline + CTA */}
+            <Grid size={{ xs: 12, md: 7 }}>
+              <Typography
+                variant="overline"
+                sx={{ color: 'primary.main', letterSpacing: 3, fontSize: '0.7rem', fontWeight: 700 }}
               >
-                Browse Catalogue
-              </Button>
-              {user && (
-                <Button
-                  variant="outlined"
-                  onClick={() => navigate(ROUTES.ORDERS)}
-                  sx={{ textTransform: 'none' }}
+                Welcome to Book Worm
+              </Typography>
+
+              <Typography
+                component="h1"
+                sx={{
+                  mt: 1.5,
+                  mb: 2.5,
+                  fontSize: { xs: '2rem', sm: '2.5rem', md: '3.25rem' },
+                  lineHeight: 1.1,
+                  fontWeight: 800,
+                  letterSpacing: '-0.03em',
+                  color: 'text.primary',
+                }}
+              >
+                Discover Your Next{' '}
+                <Box
+                  component="span"
+                  sx={{
+                    color: 'primary.main',
+                    position: 'relative',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      bottom: -2,
+                      left: 0,
+                      right: 0,
+                      height: 3,
+                      bgcolor: 'primary.main',
+                      borderRadius: 2,
+                      opacity: 0.4,
+                    },
+                  }}
                 >
-                  My Orders
+                  Favourite Read
+                </Box>
+              </Typography>
+
+              <Typography
+                variant="body1"
+                sx={{ color: 'text.secondary', mb: 4, maxWidth: 440, lineHeight: 1.75 }}
+              >
+                Browse thousands of books across every genre — fiction, non-fiction, science,
+                romance, and more. Free delivery on orders above ₹500.
+              </Typography>
+
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  onClick={() => navigate(ROUTES.CATALOGUE)}
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{ fontWeight: 700, px: 3.5 }}
+                >
+                  Browse Catalogue
                 </Button>
-              )}
-            </Box>
-          </Box>
+                {user && (
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    onClick={() => navigate(ROUTES.ORDERS)}
+                    sx={{ fontWeight: 600 }}
+                  >
+                    My Orders
+                  </Button>
+                )}
+              </Box>
+
+              {/* Stats row */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: { xs: 3, md: 4 },
+                  mt: 5,
+                  pt: 3,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <StatItem
+                  icon={<AutoStoriesOutlinedIcon sx={{ fontSize: 18 }} />}
+                  value="50,000+"
+                  label="Books"
+                />
+                <StatItem
+                  icon={<CategoryOutlinedIcon sx={{ fontSize: 18 }} />}
+                  value="100+"
+                  label="Genres"
+                />
+                <StatItem
+                  icon={<LocalShippingOutlinedIcon sx={{ fontSize: 18 }} />}
+                  value="Free"
+                  label="Delivery on ₹500+"
+                />
+              </Box>
+            </Grid>
+
+            {/* Right: hero image */}
+            <Grid
+              size={{ xs: 12, md: 5 }}
+              sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'center', alignItems: 'center' }}
+            >
+              <Box
+                component="img"
+                src={heroImage}
+                alt="Books collection"
+                sx={{
+                  width: '100%',
+                  maxHeight: 400,
+                  objectFit: 'contain',
+                  filter: (t) =>
+                    t.palette.mode === 'dark'
+                      ? 'drop-shadow(0 12px 40px rgba(56,139,253,0.18))'
+                      : 'drop-shadow(0 12px 40px rgba(9,105,218,0.14))',
+                  transition: 'filter 300ms ease',
+                }}
+              />
+            </Grid>
+          </Grid>
         </Container>
       </Box>
 
       {/* ── Main content ─────────────────────────────────────────────────── */}
       <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
-        {/* Quick category chips */}
+        {/* Genre chips */}
+        <Typography
+          variant="overline"
+          sx={{ color: 'text.secondary', fontSize: '0.68rem', fontWeight: 600, letterSpacing: 2, mb: 1.5, display: 'block' }}
+        >
+          Browse by Genre
+        </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 5 }}>
           {QUICK_CATEGORIES.map((cat) => (
             <Chip
@@ -192,22 +313,23 @@ export default function HomePage() {
                 color: 'text.secondary',
                 border: '1px solid',
                 borderColor: 'divider',
+                fontSize: '0.8rem',
+                height: 28,
                 '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', color: 'primary.main' },
+                transition: 'all 150ms ease',
               }}
             />
           ))}
         </Box>
 
-        {/* Recommended section */}
         <BookSection
-          title={user ? `Recommended for You` : 'Recommended Books'}
+          title={user ? 'Recommended for You' : 'Recommended Books'}
           books={featured}
           loading={loading}
           onViewAll={() => navigate(ROUTES.CATALOGUE)}
           onAddToCart={handleAddToCart}
         />
 
-        {/* Bestsellers */}
         <BookSection
           title="Bestsellers this Month"
           books={bestsellers}
@@ -216,7 +338,6 @@ export default function HomePage() {
           onAddToCart={handleAddToCart}
         />
 
-        {/* New Launches */}
         <BookSection
           title="New Launches"
           books={newLaunches}
